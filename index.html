@@ -412,17 +412,17 @@
       <div class="mode-group" role="group" aria-label="End of shift badge out mode">
         <button id="shiftSafeBtn" class="mode-btn safe active" type="button">
           <span class="mode-name">Safe</span>
-          <span class="mode-sub">5h 55m buffer rule + net shift</span>
+          <span class="mode-sub">5h 55m threshold rule</span>
         </button>
         <button id="shiftLastMinBtn" class="mode-btn last-min" type="button">
           <span class="mode-name">Last Min</span>
-          <span class="mode-sub">5h 59m cutoff rule + net shift</span>
+          <span class="mode-sub">5h 59m threshold rule</span>
         </button>
       </div>
 
       <div class="target-box">
         <div>
-          <div class="target-label">End-of-Shift Badge Out</div>
+          <div id="shiftTargetLabel" class="target-label">End-of-Shift Badge Out (Safe · 5h 55m)</div>
           <div id="recommendedShiftOut" class="target-time">14:15</div>
         </div>
         <button id="btnUseShiftOut" class="btn-apply" type="button">Set Manual Out</button>
@@ -504,6 +504,7 @@
       shiftLastMinBtn: document.getElementById("shiftLastMinBtn"),
       breakModeBadge: document.getElementById("breakModeBadge"),
       shiftModeBadge: document.getElementById("shiftModeBadge"),
+      shiftTargetLabel: document.getElementById("shiftTargetLabel"),
       recommendedBreakOut: document.getElementById("recommendedBreakOut"),
       recommendedShiftOut: document.getElementById("recommendedShiftOut"),
       preBreakSpan: document.getElementById("preBreakSpan"),
@@ -565,6 +566,14 @@
       return mode === "last_min" ? LAST_MIN_MINUTES : SAFE_MINUTES;
     }
 
+    function computeShiftEndMinutes(startMins, actualBreak, shiftRuleMins) {
+      if (startMins === null) return null;
+      if (actualBreak === 0) {
+        return startMins + Math.min(NET_SHIFT_MINUTES, shiftRuleMins);
+      }
+      return startMins + NET_SHIFT_MINUTES + actualBreak;
+    }
+
     function syncInputsFromState() {
       els.shiftStart.value = state.shiftStart;
       els.breakDuration.value = state.breakDuration;
@@ -583,6 +592,9 @@
       els.shiftLastMinBtn.classList.toggle("active", !isShiftSafe);
       els.shiftModeBadge.textContent = isShiftSafe ? "Safe · 5h 55m" : "Last Min · 5h 59m";
       els.shiftModeBadge.className = `pill ${isShiftSafe ? "ok" : "warn"}`;
+      els.shiftTargetLabel.textContent = isShiftSafe
+        ? "End-of-Shift Badge Out (Safe · 5h 55m)"
+        : "End-of-Shift Badge Out (Last Min · 5h 59m)";
     }
 
     function render() {
@@ -606,12 +618,7 @@
           : breakOutMins + 1440 - startMins;
       }
 
-      const standardEndMins = startMins !== null ? startMins + NET_SHIFT_MINUTES + actualBreak : null;
-      let computedEndMins = standardEndMins;
-      if (startMins !== null && actualBreak === 0 && shiftRuleMins < NET_SHIFT_MINUTES) {
-        computedEndMins = startMins + NET_SHIFT_MINUTES;
-      }
-
+      const computedEndMins = computeShiftEndMinutes(startMins, actualBreak, shiftRuleMins);
       const manualOutMins = parseTimeToMinutes(state.manualShiftOut);
       const finalOutMins = manualOutMins !== null ? manualOutMins : computedEndMins;
 
@@ -638,7 +645,9 @@
       els.shiftSixHourAlert.classList.toggle("show", missingBreakAtSixPlus);
       els.shiftSixHourText.textContent = `Work block reached ≥ 6h without a 30m break (current break: ${actualBreak}m).`;
 
-      els.netWorkedLabel.textContent = `Net target: 7h 45m`;
+      els.netWorkedLabel.textContent = actualBreak === 0 && shiftRuleMins < NET_SHIFT_MINUTES
+        ? `No-break cap: ${formatDuration(shiftRuleMins)}`
+        : "Net target: 7h 45m";
 
       if (missingBreakAtSixPlus) {
         els.statusPill.textContent = "6h Rule Alert";
@@ -650,7 +659,9 @@
 
       els.finalBadgeOutSub.textContent = manualOutMins !== null
         ? "Manual override active"
-        : `7h 45m net + ${actualBreak}m break (${state.shiftMode === "safe" ? "Safe 5h 55m" : "Last Min 5h 59m"})`;
+        : actualBreak === 0
+          ? `No-break ${state.shiftMode === "safe" ? "Safe (5h 55m)" : "Last Min (5h 59m)"}`
+          : `7h 45m net + ${actualBreak}m break (${state.shiftMode === "safe" ? "Safe 5h 55m" : "Last Min 5h 59m"})`;
     }
 
     els.shiftStart.addEventListener("change", (e) => {
@@ -742,7 +753,12 @@
     els.btnUseShiftOut.addEventListener("click", () => {
       const startMins = parseTimeToMinutes(state.shiftStart);
       if (startMins !== null) {
-        state.manualShiftOut = formatMinutesToTime(startMins + NET_SHIFT_MINUTES + (Number(state.breakDuration) || 0));
+        const computed = computeShiftEndMinutes(
+          startMins,
+          Number(state.breakDuration) || 0,
+          getThresholdMinutes(state.shiftMode)
+        );
+        state.manualShiftOut = formatMinutesToTime(computed);
         saveState();
         render();
       }
