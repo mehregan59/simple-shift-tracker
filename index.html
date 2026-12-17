@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="BadgeOut" />
+  <title>BadgeOut — Shift &amp; Break Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f172a'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%2338bdf8' stroke-width='14'/%3E%3Cpath d='M96 58v40l26 16' fill='none' stroke='%2322c55e' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #22c55e;
+      --ok-soft: rgba(34, 197, 94, 0.14);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: linear-gradient(180deg, #090d16 0%, var(--bg) 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 16px 14px 40px;
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 4px;
+    }
+
+    .title-wrap h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .title-wrap p {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-ghost:active {
+      transform: scale(0.98);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .card-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    input[type="time"],
+    input[type="number"] {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .mode-group {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .mode-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 11px;
+      padding: 10px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .mode-btn .mode-name {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .mode-btn .mode-sub {
+      display: block;
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .mode-btn.active.safe {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+    }
+
+    .mode-btn.active.safe .mode-name {
+      color: #86efac;
+    }
+
+    .mode-btn.active.last-min {
+      background: var(--warn-soft);
+      border-color: var(--warn);
+    }
+
+    .mode-btn.active.last-min .mode-name {
+      color: #fcd34d;
+    }
+
+    .target-box {
+      margin-top: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .target-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .target-time {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+    }
+
+    .btn-apply {
+      background: var(--accent);
+      color: #06121f;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-apply:active {
+      transform: scale(0.98);
+    }
+
+    .alert {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      font-size: 0.82rem;
+      line-height: 1.35;
+      display: none;
+    }
+
+    .alert.show {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .alert.warn {
+      background: var(--warn-soft);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      color: #fde68a;
+    }
+
+    .alert.danger {
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #fca5a5;
+    }
+
+    .alert button {
+      background: rgba(255, 255, 255, 0.12);
+      color: inherit;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    .stat {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px 12px;
+    }
+
+    .stat .k {
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat .v {
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .stat.highlight {
+      grid-column: 1 / -1;
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat.highlight .v {
+      font-size: 1.5rem;
+      color: #7dd3fc;
+      margin: 0;
+    }
+
+    .pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .pill.ok {
+      background: var(--ok-soft);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.4);
+    }
+
+    .pill.warn {
+      background: var(--warn-soft);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>BadgeOut</h1>
+        <p>Shift target: 7h 45m net work · Safe (5h 55m) &amp; Last Min (5h 59m)</p>
+      </div>
+      <button id="btnReset" class="btn-ghost" type="button">Reset Today</button>
+    </header>
+
+    <!-- 1. Shift Entry & Break Times -->
+    <section class="card">
+      <div class="card-title">
+        <span>1. Shift &amp; Break Log</span>
+        <span id="statusPill" class="pill">Ready</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="shiftStart">Shift Start (Badge In)</label>
+          <input id="shiftStart" type="time" value="06:00" />
+        </div>
+        <div class="field">
+          <label for="breakDuration">Actual Break (min)</label>
+          <input id="breakDuration" type="number" min="0" max="180" step="1" value="30" />
+        </div>
+        <div class="field">
+          <label for="breakStart">Break Out</label>
+          <input id="breakStart" type="time" value="11:55" />
+        </div>
+        <div class="field">
+          <label for="breakEnd">Break In (Return)</label>
+          <input id="breakEnd" type="time" value="12:25" />
+        </div>
+      </div>
+
+      <div id="breakWarning" class="alert warn">
+        <span id="breakWarningText">Continuous block reached 6h+ without a 30m break.</span>
+        <button id="btnEnforce30" type="button">Set 30m Break</button>
+      </div>
+    </section>
+
+    <!-- 2. Badge Out for Break (Safe vs Last Min) -->
+    <section class="card">
+      <div class="card-title">
+        <span>2. Badge Out for Break</span>
+        <span id="breakModeBadge" class="pill ok">Safe · 5h 55m</span>
+      </div>
+
+      <div class="mode-group" role="group" aria-label="Break badge out mode">
+        <button id="breakSafeBtn" class="mode-btn safe active" type="button">
+          <span class="mode-name">Safe</span>
+          <span class="mode-sub">5h 55m (5m buffer before 6h)</span>
+        </button>
+        <button id="breakLastMinBtn" class="mode-btn last-min" type="button">
+          <span class="mode-name">Last Min</span>
+          <span class="mode-sub">5h 59m (1m before 6h limit)</span>
+        </button>
+      </div>
+
+      <div class="target-box">
+        <div>
+          <div class="target-label">Recommended Break Out Time</div>
+          <div id="recommendedBreakOut" class="target-time">11:55</div>
+        </div>
+        <button id="btnUseBreakOut" class="btn-apply" type="button">Use for Break Out</button>
+      </div>
+    </section>
+
+    <!-- 3. Badge Out at End of Shift (Safe vs Last Min) -->
+    <section class="card">
+      <div class="card-title">
+        <span>3. Badge Out — End of Shift</span>
+        <span id="shiftModeBadge" class="pill ok">Safe · 5h 55m</span>
+      </div>
+
+      <div class="mode-group" role="group" aria-label="End of shift badge out mode">
+        <button id="shiftSafeBtn" class="mode-btn safe active" type="button">
+          <span class="mode-name">Safe</span>
+          <span class="mode-sub">5h 55m buffer rule + net shift</span>
+        </button>
+        <button id="shiftLastMinBtn" class="mode-btn last-min" type="button">
+          <span class="mode-name">Last Min</span>
+          <span class="mode-sub">5h 59m cutoff rule + net shift</span>
+        </button>
+      </div>
+
+      <div class="target-box">
+        <div>
+          <div class="target-label">End-of-Shift Badge Out</div>
+          <div id="recommendedShiftOut" class="target-time">14:15</div>
+        </div>
+        <button id="btnUseShiftOut" class="btn-apply" type="button">Set Manual Out</button>
+      </div>
+
+      <div class="field" style="margin-top: 10px;">
+        <label for="manualShiftOut">Override / Actual Shift End Time (Optional)</label>
+        <input id="manualShiftOut" type="time" />
+      </div>
+
+      <div id="shiftSixHourAlert" class="alert danger">
+        <span id="shiftSixHourText">Work block exceeds 6h without a 30m break.</span>
+        <button id="btnApplyShift30" type="button">Deduct 30m Break</button>
+      </div>
+    </section>
+
+    <!-- 4. Live Summary -->
+    <section class="card">
+      <div class="card-title">
+        <span>4. Shift Calculation Summary</span>
+        <span id="netWorkedLabel" class="pill">Net: 7h 45m</span>
+      </div>
+      <div class="summary-grid">
+        <div class="stat">
+          <div class="k">Before Break Block</div>
+          <div id="preBreakSpan" class="v">5h 55m</div>
+        </div>
+        <div class="stat">
+          <div class="k">Break Duration</div>
+          <div id="breakSpan" class="v">30m</div>
+        </div>
+        <div class="stat">
+          <div class="k">Post-Break Block</div>
+          <div id="postBreakSpan" class="v">1h 50m</div>
+        </div>
+        <div class="stat">
+          <div class="k">Rule Threshold</div>
+          <div id="activeThresholdSpan" class="v">5h 55m</div>
+        </div>
+        <div class="stat highlight">
+          <div>
+            <div class="k">Final Badge-Out Time</div>
+            <div id="finalBadgeOutSub" class="target-label">Target 7h 45m net work</div>
+          </div>
+          <div id="finalBadgeOut" class="v">14:15</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "badgeout_state_v1";
+    const NET_SHIFT_MINUTES = 7 * 60 + 45; // 465 min = 7h 45m
+    const SIX_HOURS_MINUTES = 6 * 60;      // 360 min = 6h 00m
+    const SAFE_MINUTES = 5 * 60 + 55;      // 355 min = 5h 55m
+    const LAST_MIN_MINUTES = 5 * 60 + 59;  // 359 min = 5h 59m
+
+    const defaultState = {
+      shiftStart: "06:00",
+      breakStart: "11:55",
+      breakEnd: "12:25",
+      breakDuration: 30,
+      breakMode: "safe",
+      shiftMode: "safe",
+      manualShiftOut: ""
+    };
+
+    let state = loadState();
+
+    const els = {
+      shiftStart: document.getElementById("shiftStart"),
+      breakDuration: document.getElementById("breakDuration"),
+      breakStart: document.getElementById("breakStart"),
+      breakEnd: document.getElementById("breakEnd"),
+      manualShiftOut: document.getElementById("manualShiftOut"),
+      breakSafeBtn: document.getElementById("breakSafeBtn"),
+      breakLastMinBtn: document.getElementById("breakLastMinBtn"),
+      shiftSafeBtn: document.getElementById("shiftSafeBtn"),
+      shiftLastMinBtn: document.getElementById("shiftLastMinBtn"),
+      breakModeBadge: document.getElementById("breakModeBadge"),
+      shiftModeBadge: document.getElementById("shiftModeBadge"),
+      recommendedBreakOut: document.getElementById("recommendedBreakOut"),
+      recommendedShiftOut: document.getElementById("recommendedShiftOut"),
+      preBreakSpan: document.getElementById("preBreakSpan"),
+      breakSpan: document.getElementById("breakSpan"),
+      postBreakSpan: document.getElementById("postBreakSpan"),
+      activeThresholdSpan: document.getElementById("activeThresholdSpan"),
+      finalBadgeOut: document.getElementById("finalBadgeOut"),
+      finalBadgeOutSub: document.getElementById("finalBadgeOutSub"),
+      netWorkedLabel: document.getElementById("netWorkedLabel"),
+      statusPill: document.getElementById("statusPill"),
+      breakWarning: document.getElementById("breakWarning"),
+      breakWarningText: document.getElementById("breakWarningText"),
+      shiftSixHourAlert: document.getElementById("shiftSixHourAlert"),
+      shiftSixHourText: document.getElementById("shiftSixHourText"),
+      btnUseBreakOut: document.getElementById("btnUseBreakOut"),
+      btnUseShiftOut: document.getElementById("btnUseShiftOut"),
+      btnEnforce30: document.getElementById("btnEnforce30"),
+      btnApplyShift30: document.getElementById("btnApplyShift30"),
+      btnReset: document.getElementById("btnReset")
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? { ...defaultState, ...JSON.parse(raw) } : { ...defaultState };
+      } catch {
+        return { ...defaultState };
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function parseTimeToMinutes(hhmm) {
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatMinutesToTime(totalMins) {
+      if (totalMins === null || Number.isNaN(totalMins)) return "--:--";
+      const mod = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      const h = String(Math.floor(mod / 60)).padStart(2, "0");
+      const m = String(mod % 60).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    function formatDuration(mins) {
+      const safeMins = Math.max(0, Math.round(mins));
+      const h = Math.floor(safeMins / 60);
+      const m = safeMins % 60;
+      return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
+    }
+
+    function getThresholdMinutes(mode) {
+      return mode === "last_min" ? LAST_MIN_MINUTES : SAFE_MINUTES;
+    }
+
+    function syncInputsFromState() {
+      els.shiftStart.value = state.shiftStart;
+      els.breakDuration.value = state.breakDuration;
+      els.breakStart.value = state.breakStart;
+      els.breakEnd.value = state.breakEnd;
+      els.manualShiftOut.value = state.manualShiftOut;
+
+      const isBreakSafe = state.breakMode === "safe";
+      els.breakSafeBtn.classList.toggle("active", isBreakSafe);
+      els.breakLastMinBtn.classList.toggle("active", !isBreakSafe);
+      els.breakModeBadge.textContent = isBreakSafe ? "Safe · 5h 55m" : "Last Min · 5h 59m";
+      els.breakModeBadge.className = `pill ${isBreakSafe ? "ok" : "warn"}`;
+
+      const isShiftSafe = state.shiftMode === "safe";
+      els.shiftSafeBtn.classList.toggle("active", isShiftSafe);
+      els.shiftLastMinBtn.classList.toggle("active", !isShiftSafe);
+      els.shiftModeBadge.textContent = isShiftSafe ? "Safe · 5h 55m" : "Last Min · 5h 59m";
+      els.shiftModeBadge.className = `pill ${isShiftSafe ? "ok" : "warn"}`;
+    }
+
+    function render() {
+      syncInputsFromState();
+
+      const startMins = parseTimeToMinutes(state.shiftStart);
+      const breakOutMins = parseTimeToMinutes(state.breakStart);
+      const breakInMins = parseTimeToMinutes(state.breakEnd);
+      const actualBreak = Math.max(0, Number(state.breakDuration) || 0);
+
+      const breakRuleMins = getThresholdMinutes(state.breakMode);
+      const shiftRuleMins = getThresholdMinutes(state.shiftMode);
+
+      const recBreakOutMins = startMins !== null ? startMins + breakRuleMins : null;
+      els.recommendedBreakOut.textContent = formatMinutesToTime(recBreakOutMins);
+
+      let preBreak = 0;
+      if (startMins !== null && breakOutMins !== null) {
+        preBreak = breakOutMins >= startMins
+          ? breakOutMins - startMins
+          : breakOutMins + 1440 - startMins;
+      }
+
+      const standardEndMins = startMins !== null ? startMins + NET_SHIFT_MINUTES + actualBreak : null;
+      let computedEndMins = standardEndMins;
+      if (startMins !== null && actualBreak === 0 && shiftRuleMins < NET_SHIFT_MINUTES) {
+        computedEndMins = startMins + NET_SHIFT_MINUTES;
+      }
+
+      const manualOutMins = parseTimeToMinutes(state.manualShiftOut);
+      const finalOutMins = manualOutMins !== null ? manualOutMins : computedEndMins;
+
+      els.recommendedShiftOut.textContent = formatMinutesToTime(computedEndMins);
+      els.finalBadgeOut.textContent = formatMinutesToTime(finalOutMins);
+      els.activeThresholdSpan.textContent = formatDuration(shiftRuleMins);
+      els.breakSpan.textContent = formatDuration(actualBreak);
+      els.preBreakSpan.textContent = formatDuration(preBreak);
+
+      let postBreak = 0;
+      if (breakInMins !== null && finalOutMins !== null) {
+        postBreak = finalOutMins >= breakInMins
+          ? finalOutMins - breakInMins
+          : finalOutMins + 1440 - breakInMins;
+      }
+      els.postBreakSpan.textContent = formatDuration(postBreak);
+
+      const preBreakHitsSix = preBreak >= SIX_HOURS_MINUTES;
+      const missingBreakAtSixPlus = (preBreakHitsSix || postBreak >= SIX_HOURS_MINUTES) && actualBreak < 30;
+
+      els.breakWarning.classList.toggle("show", preBreakHitsSix && actualBreak < 30);
+      els.breakWarningText.textContent = `Before-break block is ${formatDuration(preBreak)} (≥ 6h). A 30m break is required.`;
+
+      els.shiftSixHourAlert.classList.toggle("show", missingBreakAtSixPlus);
+      els.shiftSixHourText.textContent = `Work block reached ≥ 6h without a 30m break (current break: ${actualBreak}m).`;
+
+      els.netWorkedLabel.textContent = `Net target: 7h 45m`;
+
+      if (missingBreakAtSixPlus) {
+        els.statusPill.textContent = "6h Rule Alert";
+        els.statusPill.className = "pill warn";
+      } else {
+        els.statusPill.textContent = "On Track";
+        els.statusPill.className = "pill ok";
+      }
+
+      els.finalBadgeOutSub.textContent = manualOutMins !== null
+        ? "Manual override active"
+        : `7h 45m net + ${actualBreak}m break (${state.shiftMode === "safe" ? "Safe 5h 55m" : "Last Min 5h 59m"})`;
+    }
+
+    els.shiftStart.addEventListener("change", (e) => {
+      state.shiftStart = e.target.value || "06:00";
+      const startMins = parseTimeToMinutes(state.shiftStart);
+      if (startMins !== null) {
+        const bOut = startMins + getThresholdMinutes(state.breakMode);
+        state.breakStart = formatMinutesToTime(bOut);
+        state.breakEnd = formatMinutesToTime(bOut + (Number(state.breakDuration) || 30));
+      }
+      saveState();
+      render();
+    });
+
+    els.breakDuration.addEventListener("input", (e) => {
+      const val = Math.max(0, Math.min(180, Number(e.target.value) || 0));
+      state.breakDuration = val;
+      const bOutMins = parseTimeToMinutes(state.breakStart);
+      if (bOutMins !== null) {
+        state.breakEnd = formatMinutesToTime(bOutMins + val);
+      }
+      saveState();
+      render();
+    });
+
+    els.breakStart.addEventListener("change", (e) => {
+      state.breakStart = e.target.value || state.breakStart;
+      const bOutMins = parseTimeToMinutes(state.breakStart);
+      if (bOutMins !== null) {
+        state.breakEnd = formatMinutesToTime(bOutMins + (Number(state.breakDuration) || 30));
+      }
+      saveState();
+      render();
+    });
+
+    els.breakEnd.addEventListener("change", (e) => {
+      state.breakEnd = e.target.value || state.breakEnd;
+      const bOutMins = parseTimeToMinutes(state.breakStart);
+      const bInMins = parseTimeToMinutes(state.breakEnd);
+      if (bOutMins !== null && bInMins !== null) {
+        const diff = bInMins >= bOutMins ? bInMins - bOutMins : bInMins + 1440 - bOutMins;
+        state.breakDuration = diff;
+      }
+      saveState();
+      render();
+    });
+
+    els.manualShiftOut.addEventListener("change", (e) => {
+      state.manualShiftOut = e.target.value;
+      saveState();
+      render();
+    });
+
+    els.breakSafeBtn.addEventListener("click", () => {
+      state.breakMode = "safe";
+      saveState();
+      render();
+    });
+
+    els.breakLastMinBtn.addEventListener("click", () => {
+      state.breakMode = "last_min";
+      saveState();
+      render();
+    });
+
+    els.shiftSafeBtn.addEventListener("click", () => {
+      state.shiftMode = "safe";
+      saveState();
+      render();
+    });
+
+    els.shiftLastMinBtn.addEventListener("click", () => {
+      state.shiftMode = "last_min";
+      saveState();
+      render();
+    });
+
+    els.btnUseBreakOut.addEventListener("click", () => {
+      const startMins = parseTimeToMinutes(state.shiftStart);
+      if (startMins !== null) {
+        const bOut = startMins + getThresholdMinutes(state.breakMode);
+        state.breakStart = formatMinutesToTime(bOut);
+        state.breakEnd = formatMinutesToTime(bOut + (Number(state.breakDuration) || 30));
+        saveState();
+        render();
+      }
+    });
+
+    els.btnUseShiftOut.addEventListener("click", () => {
+      const startMins = parseTimeToMinutes(state.shiftStart);
+      if (startMins !== null) {
+        state.manualShiftOut = formatMinutesToTime(startMins + NET_SHIFT_MINUTES + (Number(state.breakDuration) || 0));
+        saveState();
+        render();
+      }
+    });
+
+    function applyThirtyMinBreak() {
+      state.breakDuration = Math.max(30, Number(state.breakDuration) || 30);
+      if (state.breakDuration < 30) state.breakDuration = 30;
+      const bOutMins = parseTimeToMinutes(state.breakStart);
+      if (bOutMins !== null) {
+        state.breakEnd = formatMinutesToTime(bOutMins + state.breakDuration);
+      }
+      saveState();
+      render();
+    }
+
+    els.btnEnforce30.addEventListener("click", applyThirtyMinBreak);
+    els.btnApplyShift30.addEventListener("click", applyThirtyMinBreak);
+
+    els.btnReset.addEventListener("click", () => {
+      state = { ...defaultState };
+      saveState();
+      render();
+    });
+
+    // Inline PWA Manifest & Offline Service Worker
+    (function setupPWA() {
+      const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%230f172a'/%3E%3Ccircle cx='96' cy='96' r='58' fill='none' stroke='%2338bdf8' stroke-width='14'/%3E%3Cpath d='M96 58v40l26 16' fill='none' stroke='%2322c55e' stroke-width='14' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E";
+      const manifest = {
+        name: "BadgeOut",
+        short_name: "BadgeOut",
+        start_url: "./",
+        display: "standalone",
+        background_color: "#0b1120",
+        theme_color: "#0f172a",
+        icons: [
+          {
+            src: iconSvg,
+            sizes: "192x192",
+            type: "image/svg+xml",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/json" });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = manifestUrl;
+      document.head.appendChild(link);
+
+      if ("serviceWorker" in navigator) {
+        const swCode = `
+          const CACHE_NAME = "badgeout-cache-v1";
+          self.addEventListener("install", (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(["./"]))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener("fetch", (event) => {
+            event.respondWith(
+              caches.match(event.request).then((res) => res || fetch(event.request).catch(() => caches.match("./")))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: "application/javascript" });
+        const swUrl = URL.createObjectURL(swBlob);
+        navigator.serviceWorker.register(swUrl).catch(() => {});
+      }
+    })();
+
+    render();
+  </script>
+</body>
+</html>
