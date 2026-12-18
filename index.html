@@ -66,7 +66,7 @@
 
     .title-wrap p {
       margin: 2px 0 0;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       color: var(--muted);
     }
 
@@ -167,7 +167,7 @@
 
     .mode-btn .mode-sub {
       display: block;
-      font-size: 0.73rem;
+      font-size: 0.72rem;
       color: var(--muted);
       margin-top: 2px;
     }
@@ -332,6 +332,12 @@
       color: #fcd34d;
       border-color: rgba(245, 158, 11, 0.4);
     }
+
+    .pill.danger {
+      background: var(--danger-soft);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
   </style>
 </head>
 <body>
@@ -339,7 +345,7 @@
     <header class="header">
       <div class="title-wrap">
         <h1>BadgeOut</h1>
-        <p>Shift target: 7h 45m net work · Safe (5h 55m) &amp; Last Min (5h 59m)</p>
+        <p>6h (30m break) · &lt;9h Safe/Last Min · 9h–10h (45m break)</p>
       </div>
       <button id="btnReset" class="btn-ghost" type="button">Reset Today</button>
     </header>
@@ -348,7 +354,7 @@
     <section class="card">
       <div class="card-title">
         <span>1. Shift &amp; Break Log</span>
-        <span id="statusPill" class="pill">Ready</span>
+        <span id="statusPill" class="pill ok">On Track</span>
       </div>
       <div class="grid-2">
         <div class="field">
@@ -375,10 +381,10 @@
       </div>
     </section>
 
-    <!-- 2. Badge Out for Break (Safe vs Last Min) -->
+    <!-- 2. Badge Out for Break (6h rule: 5h55m / 5h59m) -->
     <section class="card">
       <div class="card-title">
-        <span>2. Badge Out for Break</span>
+        <span>2. Badge Out for Break (&lt; 6h)</span>
         <span id="breakModeBadge" class="pill ok">Safe · 5h 55m</span>
       </div>
 
@@ -402,28 +408,28 @@
       </div>
     </section>
 
-    <!-- 3. Badge Out at End of Shift (Safe vs Last Min) -->
+    <!-- 3. Badge Out at End of Shift (9h rule: 8h55m / 8h59m, 10h = 45m break) -->
     <section class="card">
       <div class="card-title">
-        <span>3. Badge Out — End of Shift</span>
-        <span id="shiftModeBadge" class="pill ok">Safe · 5h 55m</span>
+        <span>3. End of Shift (&lt; 9h / 10h Max)</span>
+        <span id="shiftModeBadge" class="pill ok">Safe · 8h 55m</span>
       </div>
 
       <div class="mode-group" role="group" aria-label="End of shift badge out mode">
         <button id="shiftSafeBtn" class="mode-btn safe active" type="button">
-          <span class="mode-name">Safe</span>
-          <span class="mode-sub">5h 55m threshold rule</span>
+          <span class="mode-name">Safe (&lt; 9h)</span>
+          <span class="mode-sub">8h 55m net + break (5m buffer)</span>
         </button>
         <button id="shiftLastMinBtn" class="mode-btn last-min" type="button">
-          <span class="mode-name">Last Min</span>
-          <span class="mode-sub">5h 59m threshold rule</span>
+          <span class="mode-name">Last Min (&lt; 9h)</span>
+          <span class="mode-sub">8h 59m net + break (1m buffer)</span>
         </button>
       </div>
 
       <div class="target-box">
         <div>
-          <div id="shiftTargetLabel" class="target-label">End-of-Shift Badge Out (Safe · 5h 55m)</div>
-          <div id="recommendedShiftOut" class="target-time">14:15</div>
+          <div id="shiftTargetLabel" class="target-label">End-of-Shift Badge Out (Safe · 8h 55m net)</div>
+          <div id="recommendedShiftOut" class="target-time">15:25</div>
         </div>
         <button id="btnUseShiftOut" class="btn-apply" type="button">Set Manual Out</button>
       </div>
@@ -433,9 +439,13 @@
         <input id="manualShiftOut" type="time" />
       </div>
 
-      <div id="shiftSixHourAlert" class="alert danger">
-        <span id="shiftSixHourText">Work block exceeds 6h without a 30m break.</span>
-        <button id="btnApplyShift30" type="button">Deduct 30m Break</button>
+      <div id="shiftNineHourAlert" class="alert warn">
+        <span id="shiftNineHourText">Net work exceeds 9h — a 45m total break is required (for up to 10h).</span>
+        <button id="btnApplyShift45" type="button">Set 45m Break</button>
+      </div>
+
+      <div id="shiftTenHourAlert" class="alert danger">
+        <span id="shiftTenHourText">Net work exceeds the 10h maximum daily limit!</span>
       </div>
     </section>
 
@@ -443,7 +453,7 @@
     <section class="card">
       <div class="card-title">
         <span>4. Shift Calculation Summary</span>
-        <span id="netWorkedLabel" class="pill">Net: 7h 45m</span>
+        <span id="netWorkedLabel" class="pill">Net: 8h 55m</span>
       </div>
       <div class="summary-grid">
         <div class="stat">
@@ -455,38 +465,43 @@
           <div id="breakSpan" class="v">30m</div>
         </div>
         <div class="stat">
-          <div class="k">Post-Break Block</div>
-          <div id="postBreakSpan" class="v">1h 50m</div>
+          <div class="k">Net Work Time</div>
+          <div id="netWorkSpan" class="v">8h 55m</div>
         </div>
         <div class="stat">
-          <div class="k">Rule Threshold</div>
-          <div id="activeThresholdSpan" class="v">5h 55m</div>
+          <div class="k">10h Max (45m brk)</div>
+          <div id="tenHourMaxSpan" class="v">16:45</div>
         </div>
         <div class="stat highlight">
           <div>
             <div class="k">Final Badge-Out Time</div>
-            <div id="finalBadgeOutSub" class="target-label">Target 7h 45m net work</div>
+            <div id="finalBadgeOutSub" class="target-label">Safe &lt; 9h (8h 55m net + 30m break)</div>
           </div>
-          <div id="finalBadgeOut" class="v">14:15</div>
+          <div id="finalBadgeOut" class="v">15:25</div>
         </div>
       </div>
     </section>
   </div>
 
   <script>
-    const STORAGE_KEY = "badgeout_state_v1";
-    const NET_SHIFT_MINUTES = 7 * 60 + 45; // 465 min = 7h 45m
-    const SIX_HOURS_MINUTES = 6 * 60;      // 360 min = 6h 00m
-    const SAFE_MINUTES = 5 * 60 + 55;      // 355 min = 5h 55m
-    const LAST_MIN_MINUTES = 5 * 60 + 59;  // 359 min = 5h 59m
+    const STORAGE_KEY = "badgeout_state_v2";
+    const SIX_HOURS = 6 * 60;          // 360 min
+    const SAFE_BREAK_MINS = 5 * 60 + 55;     // 355 min = 5h 55m
+    const LAST_MIN_BREAK_MINS = 5 * 60 + 59; // 359 min = 5h 59m
+
+    const NINE_HOURS = 9 * 60;         // 540 min
+    const SAFE_END_MINS = 8 * 60 + 55;       // 535 min = 8h 55m
+    const LAST_MIN_END_MINS = 8 * 60 + 59;   // 539 min = 8h 59m
+
+    const TEN_HOURS = 10 * 60;         // 600 min
 
     const defaultState = {
       shiftStart: "06:00",
       breakStart: "11:55",
       breakEnd: "12:25",
       breakDuration: 30,
-      breakMode: "safe",
-      shiftMode: "safe",
+      breakMode: "safe",   // "safe" (5h55m) | "last_min" (5h59m)
+      shiftMode: "safe",   // "safe" (8h55m) | "last_min" (8h59m)
       manualShiftOut: ""
     };
 
@@ -509,20 +524,21 @@
       recommendedShiftOut: document.getElementById("recommendedShiftOut"),
       preBreakSpan: document.getElementById("preBreakSpan"),
       breakSpan: document.getElementById("breakSpan"),
-      postBreakSpan: document.getElementById("postBreakSpan"),
-      activeThresholdSpan: document.getElementById("activeThresholdSpan"),
+      netWorkSpan: document.getElementById("netWorkSpan"),
+      tenHourMaxSpan: document.getElementById("tenHourMaxSpan"),
       finalBadgeOut: document.getElementById("finalBadgeOut"),
       finalBadgeOutSub: document.getElementById("finalBadgeOutSub"),
       netWorkedLabel: document.getElementById("netWorkedLabel"),
       statusPill: document.getElementById("statusPill"),
       breakWarning: document.getElementById("breakWarning"),
       breakWarningText: document.getElementById("breakWarningText"),
-      shiftSixHourAlert: document.getElementById("shiftSixHourAlert"),
-      shiftSixHourText: document.getElementById("shiftSixHourText"),
+      shiftNineHourAlert: document.getElementById("shiftNineHourAlert"),
+      shiftNineHourText: document.getElementById("shiftNineHourText"),
+      shiftTenHourAlert: document.getElementById("shiftTenHourAlert"),
       btnUseBreakOut: document.getElementById("btnUseBreakOut"),
       btnUseShiftOut: document.getElementById("btnUseShiftOut"),
       btnEnforce30: document.getElementById("btnEnforce30"),
-      btnApplyShift30: document.getElementById("btnApplyShift30"),
+      btnApplyShift45: document.getElementById("btnApplyShift45"),
       btnReset: document.getElementById("btnReset")
     };
 
@@ -562,16 +578,12 @@
       return h > 0 ? `${h}h ${String(m).padStart(2, "0")}m` : `${m}m`;
     }
 
-    function getThresholdMinutes(mode) {
-      return mode === "last_min" ? LAST_MIN_MINUTES : SAFE_MINUTES;
+    function getBreakThreshold(mode) {
+      return mode === "last_min" ? LAST_MIN_BREAK_MINS : SAFE_BREAK_MINS;
     }
 
-    function computeShiftEndMinutes(startMins, actualBreak, shiftRuleMins) {
-      if (startMins === null) return null;
-      if (actualBreak === 0) {
-        return startMins + Math.min(NET_SHIFT_MINUTES, shiftRuleMins);
-      }
-      return startMins + NET_SHIFT_MINUTES + actualBreak;
+    function getEndShiftThreshold(mode) {
+      return mode === "last_min" ? LAST_MIN_END_MINS : SAFE_END_MINS;
     }
 
     function syncInputsFromState() {
@@ -590,11 +602,11 @@
       const isShiftSafe = state.shiftMode === "safe";
       els.shiftSafeBtn.classList.toggle("active", isShiftSafe);
       els.shiftLastMinBtn.classList.toggle("active", !isShiftSafe);
-      els.shiftModeBadge.textContent = isShiftSafe ? "Safe · 5h 55m" : "Last Min · 5h 59m";
+      els.shiftModeBadge.textContent = isShiftSafe ? "Safe · 8h 55m" : "Last Min · 8h 59m";
       els.shiftModeBadge.className = `pill ${isShiftSafe ? "ok" : "warn"}`;
       els.shiftTargetLabel.textContent = isShiftSafe
-        ? "End-of-Shift Badge Out (Safe · 5h 55m)"
-        : "End-of-Shift Badge Out (Last Min · 5h 59m)";
+        ? "End-of-Shift Badge Out (Safe · 8h 55m net)"
+        : "End-of-Shift Badge Out (Last Min · 8h 59m net)";
     }
 
     function render() {
@@ -602,11 +614,10 @@
 
       const startMins = parseTimeToMinutes(state.shiftStart);
       const breakOutMins = parseTimeToMinutes(state.breakStart);
-      const breakInMins = parseTimeToMinutes(state.breakEnd);
       const actualBreak = Math.max(0, Number(state.breakDuration) || 0);
 
-      const breakRuleMins = getThresholdMinutes(state.breakMode);
-      const shiftRuleMins = getThresholdMinutes(state.shiftMode);
+      const breakRuleMins = getBreakThreshold(state.breakMode);
+      const endRuleMins = getEndShiftThreshold(state.shiftMode);
 
       const recBreakOutMins = startMins !== null ? startMins + breakRuleMins : null;
       els.recommendedBreakOut.textContent = formatMinutesToTime(recBreakOutMins);
@@ -618,39 +629,52 @@
           : breakOutMins + 1440 - startMins;
       }
 
-      const computedEndMins = computeShiftEndMinutes(startMins, actualBreak, shiftRuleMins);
+      // Recommended End of Shift under 9h (<9h Safe = 8h55m, Last Min = 8h59m) + actual break
+      const recEndMins = startMins !== null ? startMins + endRuleMins + actualBreak : null;
       const manualOutMins = parseTimeToMinutes(state.manualShiftOut);
-      const finalOutMins = manualOutMins !== null ? manualOutMins : computedEndMins;
+      const finalOutMins = manualOutMins !== null ? manualOutMins : recEndMins;
 
-      els.recommendedShiftOut.textContent = formatMinutesToTime(computedEndMins);
-      els.finalBadgeOut.textContent = formatMinutesToTime(finalOutMins);
-      els.activeThresholdSpan.textContent = formatDuration(shiftRuleMins);
-      els.breakSpan.textContent = formatDuration(actualBreak);
-      els.preBreakSpan.textContent = formatDuration(preBreak);
-
-      let postBreak = 0;
-      if (breakInMins !== null && finalOutMins !== null) {
-        postBreak = finalOutMins >= breakInMins
-          ? finalOutMins - breakInMins
-          : finalOutMins + 1440 - breakInMins;
+      // Actual gross & net work based on finalOutMins
+      let grossMins = 0;
+      if (startMins !== null && finalOutMins !== null) {
+        grossMins = finalOutMins >= startMins
+          ? finalOutMins - startMins
+          : finalOutMins + 1440 - startMins;
       }
-      els.postBreakSpan.textContent = formatDuration(postBreak);
+      const netWorkMins = Math.max(0, grossMins - actualBreak);
 
-      const preBreakHitsSix = preBreak >= SIX_HOURS_MINUTES;
-      const missingBreakAtSixPlus = (preBreakHitsSix || postBreak >= SIX_HOURS_MINUTES) && actualBreak < 30;
+      // 10h maximum badge-out with mandatory 45m break
+      const tenHourMaxOut = startMins !== null ? startMins + TEN_HOURS + Math.max(45, actualBreak) : null;
 
-      els.breakWarning.classList.toggle("show", preBreakHitsSix && actualBreak < 30);
+      els.recommendedShiftOut.textContent = formatMinutesToTime(recEndMins);
+      els.finalBadgeOut.textContent = formatMinutesToTime(finalOutMins);
+      els.preBreakSpan.textContent = formatDuration(preBreak);
+      els.breakSpan.textContent = formatDuration(actualBreak);
+      els.netWorkSpan.textContent = formatDuration(netWorkMins);
+      els.tenHourMaxSpan.textContent = formatMinutesToTime(tenHourMaxOut);
+      els.netWorkedLabel.textContent = `Net: ${formatDuration(netWorkMins)}`;
+
+      // Alerts: 6h (30m break), >9h (45m break), >10h (max limit)
+      const needs30 = preBreak >= SIX_HOURS && actualBreak < 30;
+      const needs45 = netWorkMins > NINE_HOURS && actualBreak < 45;
+      const over10 = netWorkMins > TEN_HOURS;
+
+      els.breakWarning.classList.toggle("show", needs30);
       els.breakWarningText.textContent = `Before-break block is ${formatDuration(preBreak)} (≥ 6h). A 30m break is required.`;
 
-      els.shiftSixHourAlert.classList.toggle("show", missingBreakAtSixPlus);
-      els.shiftSixHourText.textContent = `Work block reached ≥ 6h without a 30m break (current break: ${actualBreak}m).`;
+      els.shiftNineHourAlert.classList.toggle("show", needs45);
+      els.shiftNineHourText.textContent = `Net work is ${formatDuration(netWorkMins)} (> 9h). A 45m break is required (current: ${actualBreak}m).`;
 
-      els.netWorkedLabel.textContent = actualBreak === 0 && shiftRuleMins < NET_SHIFT_MINUTES
-        ? `No-break cap: ${formatDuration(shiftRuleMins)}`
-        : "Net target: 7h 45m";
+      els.shiftTenHourAlert.classList.toggle("show", over10);
 
-      if (missingBreakAtSixPlus) {
-        els.statusPill.textContent = "6h Rule Alert";
+      if (over10) {
+        els.statusPill.textContent = "Over 10h Max";
+        els.statusPill.className = "pill danger";
+      } else if (needs45) {
+        els.statusPill.textContent = "45m Break Req";
+        els.statusPill.className = "pill warn";
+      } else if (needs30) {
+        els.statusPill.textContent = "30m Break Req";
         els.statusPill.className = "pill warn";
       } else {
         els.statusPill.textContent = "On Track";
@@ -658,17 +682,15 @@
       }
 
       els.finalBadgeOutSub.textContent = manualOutMins !== null
-        ? "Manual override active"
-        : actualBreak === 0
-          ? `No-break ${state.shiftMode === "safe" ? "Safe (5h 55m)" : "Last Min (5h 59m)"}`
-          : `7h 45m net + ${actualBreak}m break (${state.shiftMode === "safe" ? "Safe 5h 55m" : "Last Min 5h 59m"})`;
+        ? `Manual override · ${formatDuration(netWorkMins)} net + ${actualBreak}m break`
+        : `${state.shiftMode === "safe" ? "Safe < 9h (8h 55m)" : "Last Min < 9h (8h 59m)"} + ${actualBreak}m break`;
     }
 
     els.shiftStart.addEventListener("change", (e) => {
       state.shiftStart = e.target.value || "06:00";
       const startMins = parseTimeToMinutes(state.shiftStart);
       if (startMins !== null) {
-        const bOut = startMins + getThresholdMinutes(state.breakMode);
+        const bOut = startMins + getBreakThreshold(state.breakMode);
         state.breakStart = formatMinutesToTime(bOut);
         state.breakEnd = formatMinutesToTime(bOut + (Number(state.breakDuration) || 30));
       }
@@ -742,7 +764,7 @@
     els.btnUseBreakOut.addEventListener("click", () => {
       const startMins = parseTimeToMinutes(state.shiftStart);
       if (startMins !== null) {
-        const bOut = startMins + getThresholdMinutes(state.breakMode);
+        const bOut = startMins + getBreakThreshold(state.breakMode);
         state.breakStart = formatMinutesToTime(bOut);
         state.breakEnd = formatMinutesToTime(bOut + (Number(state.breakDuration) || 30));
         saveState();
@@ -753,20 +775,15 @@
     els.btnUseShiftOut.addEventListener("click", () => {
       const startMins = parseTimeToMinutes(state.shiftStart);
       if (startMins !== null) {
-        const computed = computeShiftEndMinutes(
-          startMins,
-          Number(state.breakDuration) || 0,
-          getThresholdMinutes(state.shiftMode)
-        );
-        state.manualShiftOut = formatMinutesToTime(computed);
+        const recEnd = startMins + getEndShiftThreshold(state.shiftMode) + (Number(state.breakDuration) || 0);
+        state.manualShiftOut = formatMinutesToTime(recEnd);
         saveState();
         render();
       }
     });
 
-    function applyThirtyMinBreak() {
-      state.breakDuration = Math.max(30, Number(state.breakDuration) || 30);
-      if (state.breakDuration < 30) state.breakDuration = 30;
+    function setMinBreak(minMinutes) {
+      state.breakDuration = Math.max(minMinutes, Number(state.breakDuration) || 0);
       const bOutMins = parseTimeToMinutes(state.breakStart);
       if (bOutMins !== null) {
         state.breakEnd = formatMinutesToTime(bOutMins + state.breakDuration);
@@ -775,8 +792,8 @@
       render();
     }
 
-    els.btnEnforce30.addEventListener("click", applyThirtyMinBreak);
-    els.btnApplyShift30.addEventListener("click", applyThirtyMinBreak);
+    els.btnEnforce30.addEventListener("click", () => setMinBreak(30));
+    els.btnApplyShift45.addEventListener("click", () => setMinBreak(45));
 
     els.btnReset.addEventListener("click", () => {
       state = { ...defaultState };
@@ -812,7 +829,7 @@
 
       if ("serviceWorker" in navigator) {
         const swCode = `
-          const CACHE_NAME = "badgeout-cache-v1";
+          const CACHE_NAME = "badgeout-cache-v2";
           self.addEventListener("install", (event) => {
             event.waitUntil(
               caches.open(CACHE_NAME).then((cache) => cache.addAll(["./"]))
